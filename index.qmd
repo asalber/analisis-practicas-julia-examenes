@@ -1,0 +1,9 @@
+---
+lang: es
+---
+
+# Prefacio {.unnumbered}
+
+Colección de exámenes de las prácticas de Análisis Matemático con Julia del grado en Ingeniería Matemática.
+
+Se incluyen las preguntas de desarrollo de cada examen, en las que hay que escribir código en Julia o corregir los errores de un programa. Las soluciones de cada pregunta pueden desplegarse debajo de su enunciado.

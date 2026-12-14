@@ -1,0 +1,165 @@
+---
+title: 2026-12-11 <br>Examen de Análisis con Julia
+lang: es
+date: 2026-12-11
+---
+
+:::{#exr-1}
+
+La población de parásitos que infecta un árbol, en miles, evoluciona diariamente siguiendo la sucesión recurrente
+
+$$
+x_1 = 2, \quad x_{n+1} = 1 - \frac{1}{2 + x_n}\quad \forall n \in \mathbb{N}.
+$$
+
+a.  Definir en Julia una función `parasitos(n)` que calcule el término $n$-ésimo de la sucesión de forma iterativa, es decir, con un bucle `for` y sin utilizar recursión.
+
+b.  Definir una función `es_decreciente(v)` que reciba un vector de números y devuelva `true` si sus elementos son estrictamente decrecientes y `false` en caso contrario. Escribir el código que utiliza esta función para comprobar si los 20 primeros términos de la sucesión son decrecientes.
+
+:::
+
+:::{.callout-tip collapse="true"}
+## Solución
+a.  Actualizamos el valor del término en cada iteración del bucle.
+
+    ```julia
+    function parasitos(n)
+        x = 2.0
+        for i in 2:n
+            x = 1 - 1 / (2 + x)
+        end
+        return x
+    end
+    ```
+
+    Por ejemplo, `[parasitos(n) for n in 1:5]` devuelve `[2.0, 0.75, 0.6363636363636364, 0.6206896551724137, 0.618421052631579]`.
+
+b.  Recorremos el vector comparando cada elemento con el siguiente, y devolvemos `false` en cuanto encontramos un elemento que no es menor que el anterior.
+
+    ```julia
+    function es_decreciente(v)
+        for i in 1:length(v)-1
+            if v[i+1] >= v[i]
+                return false
+            end
+        end
+        return true
+    end
+    es_decreciente([parasitos(n) for n in 1:20])
+    ```
+
+    Al ejecutarlo se obtiene `true`, de modo que la población disminuye durante los 20 primeros días.
+:::
+
+:::{#exr-2}
+
+El _método de Newton-Raphson_ permite aproximar una raíz de una función derivable $f$ construyendo, a partir de un valor inicial $x_0$, la sucesión
+
+$$
+x_{n+1} = x_n - \frac{f(x_n)}{f'(x_n)}\quad \forall n\geq 0.
+$$
+
+a.  Definir una función `newton(f, x0, tol = 1e-12, maxiter = 100)` que implemente el método de Newton-Raphson, calculando la derivada de `f` con el paquete `SymPy`. La función debe parar cuando $|x_{n+1}-x_n|<$ `tol` y devolver la aproximación de la raíz. Si se alcanza el número máximo de iteraciones `maxiter` sin cumplir la condición de parada, debe parar y devolver el último término de la sucesión calculado.
+
+b.  Escribir el código que utiliza la función anterior para calcular una solución de la ecuación $e^{-x}=\cos(x)$ en el intervalo $[1,2]$, tomando $x_0=1.5$.
+
+:::
+
+:::{.callout-tip collapse="true"}
+## Solución
+a.  Calculamos la derivada simbólica y la convertimos en una función numérica con `lambdify` (también se puede evaluar la expresión simbólica y convertirla en número con `N`).
+
+    ```julia
+    using SymPy
+    function newton(f, x0, tol = 1e-12, maxiter = 100)
+        @syms x::real
+        df = lambdify(diff(f(x), x))
+        xn = x0
+        for i in 1:maxiter
+            xn1 = xn - f(xn) / df(xn)
+            if abs(xn1 - xn) < tol
+                return xn1
+            end
+            xn = xn1
+        end
+        return xn
+    end
+    ```
+
+b.  Las soluciones de la ecuación son las raíces de la función $f(x)=e^{-x}-\cos(x)$.
+
+    ```julia
+    f(x) = exp(-x) - cos(x)
+    newton(f, 1.5)
+    ```
+
+    Al ejecutarlo se obtiene $x\approx 1.2926957193734$.
+:::
+
+:::{#exr-3}
+
+El siguiente programa pretende implementar el algoritmo de bisección para calcular una raíz de una función continua $f$ en un intervalo $[a,b]$ con $f(a)f(b)<0$, y utilizarlo para calcular la raíz de la función $g(x)=x^3+x-1$ en el intervalo $[0,1]$ con un error menor que $10^{-10}$. Los números de la izquierda indican el número de línea.
+
+```
+ 1  function biseccion(f, a, b, tol = 1e-10)
+ 2      if f(a) * f(b) > 0
+ 3          error("La función no cambia de signo en los extremos.")
+ 4      end
+ 5      while b - a < tol
+ 6          c = a + b / 2
+ 7          if f(c) = 0
+ 8              return c
+ 9          end
+10          if f(a) * f(c) > 0
+11              b = c
+12          else
+13              a = c
+14          end
+15      end
+16      return (a + b) / 2
+17  end
+18
+19  @syms x::real
+20  g(x) = x^3 + x - 1
+21  biseccion(g(x), 0, 1)
+```
+
+El programa contiene 5 errores (de sintaxis o de lógica). Localizar cada uno de ellos, explicar por qué es un error y corregirlo.
+
+:::
+
+:::{.callout-tip collapse="true"}
+## Solución
+1.  **Línea 5**: la condición del bucle está invertida. Como inicialmente $b-a=1>10^{-10}$, el bucle no se ejecuta nunca y la función devuelve el centro del intervalo inicial, $0.5$. Corrección: `while b - a > tol`.
+2.  **Línea 6**: por la precedencia de los operadores, `a + b / 2` calcula $a+\frac{b}{2}$ y no el centro del intervalo. Corrección: `c = (a + b) / 2`.
+3.  **Línea 7**: el operador `=` es de asignación y produce un error de sintaxis en la condición. Para comparar hay que usar `==`. Corrección: `if f(c) == 0`.
+4.  **Línea 10**: la condición es la contraria de la del algoritmo, en el que se hace $b=c$ cuando $f(a)f(c)<0$. Si $f(a)f(c)>0$, $f$ no cambia de signo en $[a,c]$ y la raíz está en $[c,b]$, por lo que habría que hacer $a=c$. Corrección: `if f(a) * f(c) < 0` (o intercambiar las asignaciones de las dos ramas).
+5.  **Línea 21**: `g(x)` es una expresión simbólica y no una función, por lo que al evaluar `f(a)` dentro de `biseccion` se produce un error. Además, el algoritmo es numérico y no necesita la variable simbólica. Corrección: `biseccion(g, 0, 1)` (y se puede eliminar la línea 19).
+
+El programa corregido es
+
+```julia
+function biseccion(f, a, b, tol = 1e-10)
+    if f(a) * f(b) > 0
+        error("La función no cambia de signo en los extremos.")
+    end
+    while b - a > tol
+        c = (a + b) / 2
+        if f(c) == 0
+            return c
+        end
+        if f(a) * f(c) < 0
+            b = c
+        else
+            a = c
+        end
+    end
+    return (a + b) / 2
+end
+
+g(x) = x^3 + x - 1
+biseccion(g, 0, 1)
+```
+
+Al ejecutarlo se obtiene la raíz $x\approx 0.6823278038355$.
+:::
